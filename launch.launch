@@ -1,1 +1,5 @@
-abiabvs
+<launch>
+<node name="odometer" pkg="first_project" type="odometer_pub"  output ="screen"/>
+<param name="length" value="176.5"  type="double"/>
+<param name="steering_factor" value="32"  type="double"/>
+</launch>
