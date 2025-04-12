@@ -1,5 +1,8 @@
 <launch>
 <node name="odometer" pkg="first_project" type="odometer_pub"  output ="screen"/>
-<param name="length" value="176.5"  type="double"/>
+<node name="odometer" pkg="first_project" type="gps_odometer"  output ="screen"/>
+<param name="length" value="1.765"  type="double"/>
 <param name="steering_factor" value="32"  type="double"/>
+<!--rviz configuration as required-->
+<node name="rviz" pkg="rviz" type="rviz" args="-d $(find first_project)/rviz/project_config.rviz" />
 </launch>
