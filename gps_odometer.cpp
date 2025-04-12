@@ -9,7 +9,11 @@ class GpsOdometer {
     ros::NodeHandle nh;
     ros::Subscriber gps_sub; 
     ros::Publisher gps_pub;
-    
+    tf::Quaternion q;
+    nav_msgs::Odometry odom_msg;
+    tf::Transform transform;
+    tf::TransformBroadcaster gps_odom_br;
+
     // PARAMETERS: 
     int a= 6378137;
     int b= 6356752;
@@ -23,22 +27,24 @@ class GpsOdometer {
     double yr= (Nr+altr)*cos(latr)*sin(lonr);
     double zr= (Nr*(1-e_sq)+altr)*sin(latr);
 
+    double last_x= 0;
+    double last_y= 0;
+
     public: 
 
-    GpsOdometerFront() {
+    GpsOdometer() {
 
         // SUBSCRIBER: 
-        gps_sub_f = nh.subscribe("/swiftnav/front/gps_pose", 50, &GpsOdometer::gpsCallback, this);
-        gps_sub_r = nh.subscribe("/swiftnav/rear/gps_pose", 50, &GpsOdometer::gpsCallback, this);
-
+        gps_sub = nh.subscribe("/swiftnav/front/gps_pose", 50, &GpsOdometer::gpsCallback, this);
+         
         // PUBLISHER:
-        gps_pub_f = nh.advertise<nav_msgs::Odometry>("/gps_odom", 50);
+        gps_pub = nh.advertise<nav_msgs::Odometry>("/gps_odom", 50);
     }
 
 
     void gpsCallback(const sensor_msgs::NavSatFix::ConstPtr &msg){
 
-        double N, xp, yp, zp, x, y, z;
+        double N, xp, yp, zp, x, y, z, theta;
 
         double lat_now= msg->latitude;
         double lon_now= msg->longitude;
@@ -61,14 +67,33 @@ class GpsOdometer {
         z= cos(latr)*cos(lonr)*(xp-xr) + cos(latr)*sin(lonr)*(yp-yr) + sin(latr)*(zp-zr);
 
         // orientation 
-        dy_f= ;
-        dx_f= ;
-        dy_r= ;
-        dx_r= ;
+        theta = atan2(y - last_y, x - last_x);
+        last_x = x;
+        last_y = y;
+
+        // tf publishing
+        transform.setOrigin(tf::Vector3(x, y, 0)); 
+        q.setRPY(0,0, theta);
+        transform.setRotation(q);
+
+        gps_odom_br.sendTransform(tf::StampedTransform(transform, ros::Time::now(), "gps-odom", "vehicle"));
+
+        // publish message
+        odom_msg.header.stamp = ros::Time::now();
+        odom_msg.header.frame_id = "gps_odom";
+        odom_msg.child_frame_id= "vehicle"; 
+        odom_msg.pose.pose.position.x = x;
+        odom_msg.pose.pose.position.y = y; 
+        odom_msg.pose.pose.position.z = 0;
+
+        odom_msg.pose.pose.orientation.x = q[0]; 
+        odom_msg.pose.pose.orientation.y = q[1];
+        odom_msg.pose.pose.orientation.z = q[2];
+        odom_msg.pose.pose.orientation.w = q[3];
+
+        gps_pub.publish(odom_msg);
     }
-
 };
-
 
 
 int main(int argc, char **argv) {
