@@ -18,19 +18,21 @@ class PubSubNode {
         ros::Publisher odometer_pub;
         
         // DATA: 
-        double alpha, omega, x, y, theta, deg, speed, new_theta;// position in space; alpha -> wheel angle
-        double freq= 19.93; //Hz
+        double alpha, omega, x, y, theta_k, theta_k1, delta_theta, deg, speed, new_theta;// position in space; alpha -> wheel angle
         double steering_factor = 32;
         double length = 176.5;  //m
+        double s_k, c_k, s_k1, c_k1; 
+        double v_frac_ome;  // speed / omega 
+        double dt; 
+        ros::Time last_time = 0;
 
-        
 
     public:
         // Constructor: sets up subscriber, publisher
         PubSubNode() {
             x= 0.0;
             y= 0.0;
-            theta= 0.0;
+            theta_k= 90.0;    // the car starts moving in straight line
 
             // Subscribe to topics with a queue size of 1000
             odometer_sub = nh_.subscribe("/speedsteer", 1000, &PubSubNode::odometerCallback, this);
@@ -46,16 +48,38 @@ class PubSubNode {
                 deg= msg->point.x;   //deg
                 speed= msg->point.y; //km/h
 
+                // calcolo delta t
+                ros::Time now = msg->header.stamp;
+                dt = (now - last_time).toSec();
+                last_time = now;
+              
+
                 // Conversions
                 speed= speed/3.6; // speed (m/s)
                 alpha= (deg/steering_factor)/180*M_PI; //wheel angle (rad)
                 omega= (speed*tan(alpha))/length;
-            
-                // Odometry
-                new_theta= theta + omega*1/freq;
-                x+= speed*(1/freq)*cos(new_theta-theta);
-                y+= speed*(1/freq)*sin(new_theta-theta);
-                theta= new_theta;
+
+                s_k = sin(theta_k); 
+                c_k = cos(theta_k); 
+
+                v_frac_ome = speed / omega; 
+
+                // Odometry (exact integration + Runge-Kutta for omega = 0)                 
+                theta_k1 = theta_k + (omega * dt); // theta at k + 1
+                s_k1 = sin(theta_k1); 
+                c_k1 = cos(theta_k1); 
+
+                if (omega != 0){
+                     // exact integration
+                    x += v_frac_ome * (s_k1 - s_k);
+                    y += -v_frac_ome * (c_k1 - c_k);
+                } else {    
+                    // Runge-Kutta
+                    delta_theta = (omega * dt) / 2; 
+                    x += speed * dt * cos(theta_k + delta_theta); 
+                    y += speed * dt * sin(theta_k + delta_theta);
+                }
+                theta_k = theta_k1; 
 
                 //TF
                 transform.setOrigin(tf::Vector3(x, y, 0)); 
