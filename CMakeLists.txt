@@ -14,6 +14,9 @@ find_package(catkin REQUIRED
     geometry_msgs
     tf
     nav_msgs
+    message_filters
+    message_generation
+    message_runtime
 )
 
 ## System dependencies are found with CMake's conventions
@@ -49,12 +52,13 @@ find_package(catkin REQUIRED
 ##   * uncomment the generate_messages entry below
 ##   * add every package in MSG_DEP_SET to generate_messages(DEPENDENCIES ...)
 
+
 ## Generate messages in the 'msg' folder
-# add_message_files(
-#   FILES
-#   Message1.msg
+add_message_files(
+  FILES
+  sector_times.msg
 #   Message2.msg
-# )
+)
 
 ## Generate services in the 'srv' folder
 # add_service_files(
@@ -71,10 +75,10 @@ find_package(catkin REQUIRED
 # )
 
 ## Generate added messages and services with any dependencies listed here
-# generate_messages(
-#   DEPENDENCIES
-#   std_msgs  # Or other packages containing msgs
-# )
+generate_messages(
+  DEPENDENCIES
+  std_msgs  
+)
 
 ################################################
 ## Declare ROS dynamic reconfigure parameters ##
@@ -108,7 +112,7 @@ find_package(catkin REQUIRED
 catkin_package(
 #  INCLUDE_DIRS include
 #  LIBRARIES first_project
-#  CATKIN_DEPENDS other_catkin_pkg
+#  CATKIN_DEPENDS message_runtime
 #  DEPENDS system_lib
 )
 
@@ -140,6 +144,23 @@ include_directories(
 add_executable(node1 src/odometer.cpp)
 target_link_libraries(node1 ${catkin_LIBRARIES})
 add_dependencies(node1 ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+
+add_executable(node2 src/gps_odometer.cpp)
+target_link_libraries(node2 ${catkin_LIBRARIES})
+add_dependencies(node2 ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+
+add_executable(node_test src/gps_test.cpp)
+target_link_libraries(node_test ${catkin_LIBRARIES})
+add_dependencies(node_test ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+
+add_executable(node_get src/get_times.cpp)
+target_link_libraries(node_get ${catkin_LIBRARIES})
+add_dependencies(node_get ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+
+add_executable(node3 src/sector_times.cpp)
+target_link_libraries(node3 ${catkin_LIBRARIES})
+add_dependencies(node3 ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+
 
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
