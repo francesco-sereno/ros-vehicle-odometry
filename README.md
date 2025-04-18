@@ -1,9 +1,4 @@
 # First_project_Ros
-DONE: gps_odometer funziona da dio, bisogna solo aggiungere quello del rear ?
+DONE: in teoria tutto, verificare come rimettere freccia rossa su gps_vehicle e trovare modo di vedere se per il primo minuto è giusto il primo nodo su rviz/altro
 
-in teoria il primo nodo è sistemato ma dio solo sa come verificarlo
-
-TO DO:
-
-
-il terzo nodo da correggere il calcolo del tempo di settore 2 e 3
+ULTIMI DUE NODI DA NON TOCCARE PIù
