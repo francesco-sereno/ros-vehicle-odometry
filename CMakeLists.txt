@@ -141,26 +141,21 @@ include_directories(
 ## With catkin_make all packages are built within a single CMake context
 ## The recommended prefix ensures that target names across packages don't collide
 
-add_executable(node1 src/odometer.cpp)
-target_link_libraries(node1 ${catkin_LIBRARIES})
-add_dependencies(node1 ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_executable(odometer src/odometer.cpp)
+target_link_libraries(odometer ${catkin_LIBRARIES})
+add_dependencies(odometer ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
-add_executable(node2 src/gps_odometer.cpp)
-target_link_libraries(node2 ${catkin_LIBRARIES})
-add_dependencies(node2 ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
-
-add_executable(node_test src/gps_test.cpp)
-target_link_libraries(node_test ${catkin_LIBRARIES})
-add_dependencies(node_test ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_executable(gps_odometer src/gps_odometer.cpp)
+target_link_libraries(gps_odometer ${catkin_LIBRARIES})
+add_dependencies(gps_odometer ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 add_executable(node_get src/get_times.cpp)
 target_link_libraries(node_get ${catkin_LIBRARIES})
 add_dependencies(node_get ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
-add_executable(node3 src/sector_times.cpp)
-target_link_libraries(node3 ${catkin_LIBRARIES})
-add_dependencies(node3 ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
-
+add_executable(sector_times src/sector_times.cpp)
+target_link_libraries(sector_times ${catkin_LIBRARIES})
+add_dependencies(sector_times ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
