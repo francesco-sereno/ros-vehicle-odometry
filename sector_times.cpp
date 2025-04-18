@@ -7,11 +7,6 @@
 #include <message_filters/synchronizer.h>
 #include "cmath"
 
-struct Coordinate {
-    double lat;
-    double lon;
-};
-
 class SectorTimes {
     private: 
         ros::NodeHandle nh;
@@ -26,15 +21,14 @@ class SectorTimes {
         message_filters::Synchronizer<SyncPolicy> sync;
 
         // ECEF type structure 
-        struct ECEF {
+        struct Point {
             double x, y, z;
         };
 
-        ECEF prev_pos, pos_now;
+        Point prev_pos, pos_now;
 
         // time and sectors parameters
         int current_sector = 0; 
-        Coordinate sectors_coord[3]; //vettore delle coordinate di fine settore
         double sectors_time[3]= {0, 0, 0};
         double sectors_mean_speed[3]= {0, 0 ,0};
         double t0= 1574431772.153121948; // first sensor time from foxglove
@@ -49,14 +43,12 @@ class SectorTimes {
         double e_sq= 1 - pow(b, 2)/pow(a, 2);
         double latr= 0.796200571; // these are the values from the front gps, in rad
         double lonr= 0.16198713;
-        double altr= 3.99766027;
+        double altr= 229.0490615;
     
         double Nr= a/sqrt(1-e_sq*pow(sin(latr), 2));
         double xr= (Nr+altr)*cos(latr)*cos(lonr);
         double yr= (Nr+altr)*cos(latr)*sin(lonr);
         double zr= (Nr*(1-e_sq)+altr)*sin(latr);
-
-        double ds0= sqrt(pow(xr, 2) + pow(yr, 2));
 
     public: 
         // Constructor:
@@ -70,23 +62,23 @@ class SectorTimes {
             sector_pub = nh.advertise<first_project::sector_times>("/sector_times", 50, this);
 
             //Coordinate di fine settore (in gradi)
-            sectors_coord[0] = {45.630124, 9.289846};  // Fine del primo settore
+            /*sectors_coord[0] = {45.630124, 9.289846};  // Fine del primo settore
             sectors_coord[1] = {45.623551, 9.287237};  // Fine del secondo settore
-            sectors_coord[2] = {45.616376, 9.280819};  // Fine del terzo settore
+            sectors_coord[2] = {45.616376, 9.280819};  // Fine del terzo settore*/
 
             prev_time= ros::Time(0);
-            prev_pos.x= xr;
-            prev_pos.y= yr;
-            prev_pos.z= zr;
+            prev_pos.x= 0;
+            prev_pos.y= 0;
+            prev_pos.z= 0;
 
             sync.registerCallback(boost::bind(&SectorTimes::Callback, this, _1, _2));
 
         }
 
-        ECEF PosFromGPS(const sensor_msgs::NavSatFix::ConstPtr &msg) {
+        Point GPStoECEF(const sensor_msgs::NavSatFix::ConstPtr &msg) {
 
-            double N, xp, yp, zp, x, y, z, theta;
-            ECEF pos;
+            double N, xp, yp, zp;
+            Point pos;
     
             double lat_now= msg->latitude;
             double lon_now= msg->longitude;
@@ -95,25 +87,37 @@ class SectorTimes {
             // from deg to rad
             lat_now= lat_now*M_PI/180;
             lon_now= lon_now*M_PI/180;
-            alt_now= alt_now*M_PI/180;
     
             // gps to ECEF
             N= a/sqrt(1-e_sq*pow(sin(lat_now), 2));
             xp= (N+alt_now)*cos(lat_now)*cos(lon_now);
             yp= (N+alt_now)*cos(lat_now)*sin(lon_now);
             zp= (N*(1-e_sq)+alt_now)*sin(lat_now);
-    
+
+            pos.x= xp;
+            pos.y= yp;
+            pos.z= zp;
+
+            return pos;
+        }
+        
+        Point ECEFtoENU(Point p1) {
+
+           double xp= p1.x;
+           double yp= p1.y;
+           double zp= p1.z;
+        
             // ECEF to ENU position
-            x= -sin(lonr)*(xp-xr) + cos(lonr)*(yp-yr);
-            y= -sin(latr)*cos(lonr)*(xp-xr) - sin(latr)*sin(lonr)*(yp-yr) + cos(latr)*(zp-zr);
-            z= cos(latr)*cos(lonr)*(xp-xr) + cos(latr)*sin(lonr)*(yp-yr) + sin(latr)*(zp-zr);
+            double x= -sin(lonr)*(xp-xr) + cos(lonr)*(yp-yr);
+            double y= -sin(latr)*cos(lonr)*(xp-xr) - sin(latr)*sin(lonr)*(yp-yr) + cos(latr)*(zp-zr);
+            double z= cos(latr)*cos(lonr)*(xp-xr) + cos(latr)*sin(lonr)*(yp-yr) + sin(latr)*(zp-zr);
+            
+            p1.x= x;
+            p1.y= y;
+            p1.z= z;
 
-            pos.x= x;
-            pos.y= y;
-            pos.z= z;
-
-        return pos;
-        }    
+            return p1;
+        }
 
         void Callback(const geometry_msgs::PointStamped::ConstPtr& speed_msg, const sensor_msgs::NavSatFix::ConstPtr& gps_msg) {
 
@@ -124,67 +128,68 @@ class SectorTimes {
             ros::Time current_time= gps_msg->header.stamp;
             first_project::sector_times msg;
 
-            // compute ds and dt
-            pos_now= PosFromGPS(gps_msg);
-            double dx= pos_now.x - prev_pos.x;
-            double dy= pos_now.y - prev_pos.y; 
-            ds+= (sqrt(pow(dx, 2) + pow(dy, 2) - ds0));
+            if (current_lon != 0) { // if gps signal is present, does what it needs to do
 
-            if (ds0 != 0) {
-                ds0= 0;
-            }
-
-            ROS_INFO("ds = %f\n", ds);
-            
-            if (current_time.toSec() <= 1574431910.043894) { //first sector end time
-
-                // computations
-                sectors_time[0]= current_time.toSec() - t0;  
-                current_sector= 1;
-                sectors_mean_speed[0]= ds/sectors_time[0];
+                // compute delta x and y in ECEF coord
+                pos_now= GPStoECEF(gps_msg);
+                pos_now= ECEFtoENU(pos_now);
+                double dx= pos_now.x - prev_pos.x;
+                double dy= pos_now.y - prev_pos.y;
                 
-                // populate the message and publish it
-                msg.current_sector= current_sector;
-                msg.current_sector_time= sectors_time[0];
-                msg.current_sector_mean_speed= sectors_mean_speed[0];
-                this->sector_pub.publish(msg);
+                // compute distance in ENU
+                ds+= (sqrt(pow(dx, 2) + pow(dy, 2))); 
+                
+                if (current_time.toSec() <= 1574431910.043894) { //first sector end time
 
-                ds1= ds;
+                    // computations
+                    sectors_time[0]= current_time.toSec() - t0;  
+                    current_sector= 1;
+                    sectors_mean_speed[0]= ds/sectors_time[0];
+    
+                    // populate the message and publish it
+                    msg.current_sector= current_sector;
+                    msg.current_sector_time= sectors_time[0];
+                    msg.current_sector_mean_speed= sectors_mean_speed[0];
+                    this->sector_pub.publish(msg);
+
+                    ds1= ds;
+                }
+
+                else if (current_time.toSec() > 1574431910.043894 && current_time.toSec() <= 1574432019.849450) { //> first end and < second sector end time
+
+                    // computations
+                    sectors_time[1]= current_time.toSec() - 1574431910.043894; 
+                    current_sector= 2;
+                    sectors_mean_speed[1]= (ds-ds1)/sectors_time[1];
+
+                    // populate the message and publish it
+                    msg.current_sector= current_sector;
+                    msg.current_sector_time= sectors_time[1];
+                    msg.current_sector_mean_speed= sectors_mean_speed[1];
+                    this->sector_pub.publish(msg);
+
+                    ds2= ds;
+                }
+                
+                else { // third sector
+
+                    // computations
+                    sectors_time[2]= current_time.toSec() - 1574432019.849450; 
+                    current_sector= 3;
+                    sectors_mean_speed[2]= (ds-ds2)/sectors_time[2];
+
+                    // populate the message and publish it
+                    msg.current_sector= current_sector;
+                    msg.current_sector_time= sectors_time[2];
+                    msg.current_sector_mean_speed= sectors_mean_speed[2];
+                    this->sector_pub.publish(msg);
+                }
+
+                prev_time= current_time;
+                prev_pos= pos_now;
             }
-
-            else if (current_time.toSec() > 1574431910.043894 && current_time.toSec() <= 1574432019.849450) { //> first end and < second sector end time
-
-                // computations
-                sectors_time[1]= current_time.toSec() - 1574431910.043894; 
-                current_sector= 2;
-                sectors_mean_speed[1]= (ds-ds1)/sectors_time[1];
-
-                // populate the message and publish it
-                msg.current_sector= current_sector;
-                msg.current_sector_time= sectors_time[1];
-                msg.current_sector_mean_speed= sectors_mean_speed[1];
-                this->sector_pub.publish(msg);
-
-                ds2= ds;
-            }
-            
-            else { // third sector
-
-                // computations
-                sectors_time[2]= current_time.toSec() - 1574432019.849450; 
-                current_sector= 3;
-                sectors_mean_speed[2]= (ds-ds2)/sectors_time[2];
-
-                // populate the message and publish it
-                msg.current_sector= current_sector;
-                msg.current_sector_time= sectors_time[2];
-                msg.current_sector_mean_speed= sectors_mean_speed[2];
-                this->sector_pub.publish(msg);
-            }
-
-            prev_time= current_time;
-            prev_pos= pos_now;
         }
+            
 };
 
 int main(int argc, char** argv) {

@@ -53,7 +53,6 @@ class GpsOdometer {
         // from deg to rad
         lat_now= lat_now*M_PI/180;
         lon_now= lon_now*M_PI/180;
-        alt_now= alt_now*M_PI/180;
 
         // gps to ECEF
         N= a/sqrt(1-e_sq*pow(sin(lat_now), 2));
@@ -76,12 +75,12 @@ class GpsOdometer {
         q.setRPY(0,0, theta);
         transform.setRotation(q);
 
-        gps_odom_br.sendTransform(tf::StampedTransform(transform, ros::Time::now(), "gps-odom", "vehicle"));
+        gps_odom_br.sendTransform(tf::StampedTransform(transform, ros::Time::now(), "odom", "gps_vehicle"));
 
         // publish message
         odom_msg.header.stamp = ros::Time::now();
         odom_msg.header.frame_id = "gps_odom";
-        odom_msg.child_frame_id= "vehicle"; 
+        odom_msg.child_frame_id= "gps_vehicle"; 
         odom_msg.pose.pose.position.x = x;
         odom_msg.pose.pose.position.y = y; 
         odom_msg.pose.pose.position.z = 0;
@@ -97,7 +96,7 @@ class GpsOdometer {
 
 
 int main(int argc, char **argv) {
-    ros::init(argc, argv, "odom_pub_sub");
+    ros::init(argc, argv, "gps_odom");
     GpsOdometer node;
     ros::spin();
     return 0;
