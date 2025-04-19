@@ -69,7 +69,7 @@ class PubSubNode {
                 s_k1 = sin(theta_k1); 
                 c_k1 = cos(theta_k1); 
 
-                if (omega != 0){
+                if (omega > 0.001){
                      // exact integration
                     x += v_frac_ome * (s_k1 - s_k);
                     y += -v_frac_ome * (c_k1 - c_k);
