@@ -75,7 +75,7 @@ class GpsOdometer {
         q.setRPY(0,0, theta);
         transform.setRotation(q);
 
-        gps_odom_br.sendTransform(tf::StampedTransform(transform, ros::Time::now(), "odom", "gps_vehicle"));
+        gps_odom_br.sendTransform(tf::StampedTransform(transform, ros::Time::now(), "gps_odom", "gps_vehicle"));
 
         // publish message
         odom_msg.header.stamp = ros::Time::now();
