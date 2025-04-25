@@ -24,7 +24,7 @@ class PubSubNode {
         double s_k, c_k, s_k1, c_k1; 
         double v_frac_ome;  // speed / omega 
         double dt; 
-        ros::Time last_time = 0;
+        ros::Time last_time = ros::Time(0);
 
 
     public:
@@ -64,12 +64,12 @@ class PubSubNode {
 
                 v_frac_ome = speed / omega; 
 
-                // Odometry (exact integration + Runge-Kutta for omega = 0)                 
+                // Odometry (exact integration + Runge-Kutta for omega too small)                 
                 theta_k1 = theta_k + (omega * dt); // theta at k + 1
                 s_k1 = sin(theta_k1); 
                 c_k1 = cos(theta_k1); 
 
-                if (omega > 0.001){
+                if (omega > 0.01){
                      // exact integration
                     x += v_frac_ome * (s_k1 - s_k);
                     y += -v_frac_ome * (c_k1 - c_k);
@@ -82,8 +82,8 @@ class PubSubNode {
                 theta_k = theta_k1; 
 
                 //TF
-                transform.setOrigin(tf::Vector3(x, y, 0)); 
-                q.setRPY(0,0, theta);
+                transform.setOrigin(tf::Vector3(x/1000, y/1000, 0)); 
+                q.setRPY(0,0, theta_k1);
                 transform.setRotation(q);
 
                 odometer_br.sendTransform(tf::StampedTransform(transform, ros::Time::now(), "odom", "vehicle"));
@@ -93,8 +93,8 @@ class PubSubNode {
                 odom_msg.header.stamp = ros::Time::now();
                 odom_msg.header.frame_id = "odom";
                 odom_msg.child_frame_id= "vehicle"; 
-                odom_msg.pose.pose.position.x = x;
-                odom_msg.pose.pose.position.y = y; 
+                odom_msg.pose.pose.position.x = x/1000;
+                odom_msg.pose.pose.position.y = y/1000; 
                 odom_msg.pose.pose.position.z = 0;
 
                 odom_msg.pose.pose.orientation.x = q[0]; 

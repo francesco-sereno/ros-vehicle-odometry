@@ -20,7 +20,7 @@ class GpsOdometer {
     double e_sq= 1 - b^2/a^2;
     double latr= 0.796200571; // these are the values from the front gps, in rad
     double lonr= 0.16198713;
-    double altr= 3.99766027;
+    double altr= 229.0489606402549; // metres
 
     double Nr= a/sqrt(1-e_sq*pow(sin(latr), 2));
     double xr= (Nr+altr)*cos(latr)*cos(lonr);
@@ -61,9 +61,9 @@ class GpsOdometer {
         zp= (N*(1-e_sq)+alt_now)*sin(lat_now);
 
         // ECEF to ENU position
-        x= -sin(lonr)*(xp-xr) + cos(lonr)*(yp-yr);
-        y= -sin(latr)*cos(lonr)*(xp-xr) - sin(latr)*sin(lonr)*(yp-yr) + cos(latr)*(zp-zr);
-        z= cos(latr)*cos(lonr)*(xp-xr) + cos(latr)*sin(lonr)*(yp-yr) + sin(latr)*(zp-zr);
+        x= (-sin(lonr)*(xp-xr) + cos(lonr)*(yp-yr));
+        y= (-sin(latr)*cos(lonr)*(xp-xr) - sin(latr)*sin(lonr)*(yp-yr) + cos(latr)*(zp-zr));
+        z= (cos(latr)*cos(lonr)*(xp-xr) + cos(latr)*sin(lonr)*(yp-yr) + sin(latr)*(zp-zr));
 
         // orientation 
         theta = atan2(y - last_y, x - last_x);
