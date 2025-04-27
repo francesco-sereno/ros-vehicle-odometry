@@ -20,7 +20,7 @@ class PubSubNode {
         // DATA: 
         double alpha, omega, x, y, theta_k, theta_k1, delta_theta, deg, speed, new_theta;// position in space; alpha -> wheel angle
         double steering_factor = 32;
-        double length = 176.5;  //m
+        double length = 1.765;  //m
         double s_k, c_k, s_k1, c_k1; 
         double v_frac_ome;  // speed / omega 
         double dt; 
@@ -82,7 +82,7 @@ class PubSubNode {
                 theta_k = theta_k1; 
 
                 //TF
-                transform.setOrigin(tf::Vector3(x/1000, y/1000, 0)); 
+                transform.setOrigin(tf::Vector3(x/1000, y/1000, 0)); // scaled to be in km 
                 q.setRPY(0,0, theta_k1);
                 transform.setRotation(q);
 
